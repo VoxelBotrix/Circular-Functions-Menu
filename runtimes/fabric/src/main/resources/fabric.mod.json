@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "Circular Functions Menu (CFM) — a standalone utility mod in the VoxelBotrix line for Minecraft.",
+  "authors": ["${mod_author}"],
+  "contact": {
+    "homepage": "https://github.com/VoxelBotrix/Circular-Functions-Menu",
+    "sources": "https://github.com/VoxelBotrix/Circular-Functions-Menu",
+    "issues": "https://github.com/VoxelBotrix/Circular-Functions-Menu/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "assets/cfm/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.voxelbotrix.cfm.fabric.CfmFabricMod"],
+    "client": ["dev.voxelbotrix.cfm.fabric.CfmFabricClient"],
+    "modmenu": ["dev.voxelbotrix.cfm.fabric.CfmModMenuIntegration"]
+  },
+  "mixins": [
+    "cfm.mixins.json",
+    "cfm.fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "yet_another_config_lib_v3": "*"
+  }
+}

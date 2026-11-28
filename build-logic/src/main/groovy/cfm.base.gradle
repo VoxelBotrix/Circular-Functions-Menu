@@ -1,0 +1,125 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+def libsCatalog = rootProject.extensions.getByType(VersionCatalogsExtension).named('libs')
+def mcVersion = libsCatalog.findVersion('minecraft').get().requiredVersion
+def fabricLoaderVersion = libsCatalog.findVersion('fabric-loader').get().requiredVersion
+def javaVersion = project.property('java_version').toString().toInteger()
+def modId = project.property('mod_id').toString()
+def modName = project.property('mod_name').toString()
+def modAuthor = project.property('mod_author').toString()
+def modLicense = project.property('mod_license').toString()
+
+group = project.property('maven_group').toString()
+version = project.property('mod_version').toString()
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+    maven {
+        name = 'NeoForged'
+        url = 'https://maven.neoforged.net/releases/'
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaVersion
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+['jar', 'sourcesJar'].each { taskName ->
+    tasks.named(taskName, Jar).configure {
+        from(rootProject.file('LICENSE')) {
+            rename { "${it}_CFM" }
+        }
+        from(rootProject.file('NOTICE'))
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes(
+            'Specification-Title': modName,
+            'Specification-Vendor': modAuthor,
+            'Specification-Version': project.version.toString(),
+            'Implementation-Title': "${modId}-${project.name}",
+            'Implementation-Version': project.version.toString(),
+            'Implementation-Vendor': modAuthor,
+            'Built-On-Minecraft': mcVersion
+        )
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def expandProps = [
+        version              : project.version.toString(),
+        mod_id               : modId,
+        mod_name             : modName,
+        mod_author           : modAuthor,
+        mod_license          : modLicense,
+        minecraft_version    : mcVersion,
+        fabric_loader_version: fabricLoaderVersion,
+        java_version         : javaVersion.toString()
+    ]
+    inputs.properties(expandProps)
+    filesMatching([
+        'fabric.mod.json',
+        'pack.mcmeta',
+        '*.mixins.json',
+        'META-INF/mods.toml',
+        'META-INF/neoforge.mods.toml'
+    ]) {
+        expand(expandProps)
+    }
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+            artifactId = "${modId}-${project.name}"
+            pom {
+                name = "${modName} (${project.name})"
+                url = 'https://github.com/VoxelBotrix/Circular-Functions-Menu'
+                licenses {
+                    license {
+                        name = modLicense
+                        url = 'https://polyformproject.org/licenses/noncommercial/1.0.0'
+                    }
+                }
+                scm {
+                    url = 'https://github.com/VoxelBotrix/Circular-Functions-Menu'
+                    connection = 'scm:git:https://github.com/VoxelBotrix/Circular-Functions-Menu.git'
+                    developerConnection = 'scm:git:https://github.com/VoxelBotrix/Circular-Functions-Menu.git'
+                }
+            }
+        }
+    }
+    repositories {
+        def publishUrl = System.getenv('CFM_MAVEN_URL') ?: findProperty('cfm.maven.url')
+        if (publishUrl) {
+            maven {
+                name = 'CfmMaven'
+                url = uri(publishUrl.toString())
+                credentials {
+                    username = System.getenv('CFM_MAVEN_USER') ?: findProperty('cfm.maven.user')
+                    password = System.getenv('CFM_MAVEN_PASSWORD') ?: findProperty('cfm.maven.password')
+                }
+            }
+        }
+    }
+}

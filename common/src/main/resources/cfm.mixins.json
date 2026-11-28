@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.voxelbotrix.cfm.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GuiGraphicsAccessor",
+    "GuiMixin",
+    "KeyMappingAccessor",
+    "MouseHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

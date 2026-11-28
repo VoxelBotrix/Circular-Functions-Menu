@@ -1,0 +1,101 @@
+import me.modmuss50.mpp.ReleaseType
+import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+
+plugins {
+    id 'cfm.runtime'
+    alias(libs.plugins.fabric.loom)
+    alias(libs.plugins.mod.publish)
+}
+
+repositories {
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/releases/'
+    }
+    maven {
+        name = 'Xander Maven'
+        url = 'https://maven.isxander.dev/releases'
+    }
+}
+
+dependencies {
+    minecraft libs.minecraft
+    mappings loom.officialMojangMappings()
+
+    modImplementation libs.fabric.loader
+    modImplementation libs.fabric.api
+
+    modCompileOnly(libs.modmenu) {
+        transitive = false
+    }
+    modCompileOnly(libs.yacl.fabric) {
+        transitive = false
+    }
+
+    implementation libs.json5
+    include libs.json5
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.mockito.core
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+loom {
+    runs {
+        client {
+            client()
+            setConfigName('CFM Fabric Client')
+            ideConfigGenerated(true)
+            runDir('runs/client')
+        }
+    }
+}
+
+def mcVersion = libs.versions.minecraft.get()
+def modName = project.property('mod_name').toString()
+def javaRelease = JavaVersion.toVersion(project.property('java_version').toString().toInteger())
+def versionString = project.version.toString()
+def versionLower = versionString.toLowerCase(Locale.ROOT)
+def resolvedReleaseType = versionLower.contains('alpha')
+    ? ReleaseType.ALPHA
+    : (versionLower.contains('beta') || versionLower.contains('rc') || versionLower.contains('snapshot')
+        ? ReleaseType.BETA
+        : ReleaseType.STABLE)
+
+publishMods {
+    file = tasks.named('remapJar', AbstractArchiveTask).flatMap { it.archiveFile }
+    displayName = "${modName} ${versionString} (Fabric ${mcVersion})"
+    version = "${versionString}+fabric-${mcVersion}"
+    type = resolvedReleaseType
+    changelog = providers.environmentVariable('RELEASE_CHANGELOG')
+        .orElse(providers.gradleProperty('cfm.release.changelog'))
+        .orElse("Release ${versionString} for Minecraft ${mcVersion} (Fabric)")
+    modLoaders.add('fabric')
+    dryRun = providers.gradleProperty('cfm.publish.dryRun').map { it.toBoolean() }.orElse(false)
+
+    modrinth {
+        projectId = providers.environmentVariable('MODRINTH_PROJECT_ID')
+            .orElse(providers.gradleProperty('cfm.modrinth.projectId'))
+        accessToken = providers.environmentVariable('MODRINTH_TOKEN')
+            .orElse(providers.gradleProperty('cfm.modrinth.token'))
+        minecraftVersions.add(mcVersion)
+        environment = ModrinthEnvironment.CLIENT_ONLY_SERVER_OPTIONAL
+        requires('fabric-api')
+        optional('modmenu', 'yacl')
+    }
+
+    curseforge {
+        projectId = providers.environmentVariable('CURSEFORGE_PROJECT_ID')
+            .orElse(providers.gradleProperty('cfm.curseforge.projectId'))
+        accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+            .orElse(providers.gradleProperty('cfm.curseforge.token'))
+        minecraftVersions.add(mcVersion)
+        javaVersions.add(javaRelease)
+        client = true
+        server = true
+        requires('fabric-api')
+        optional('modmenu', 'yacl')
+    }
+}

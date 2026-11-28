@@ -1,0 +1,27 @@
+plugins {
+    id 'cfm.base'
+}
+
+def libsCatalog = rootProject.extensions.getByType(VersionCatalogsExtension).named('libs')
+def mcVersion = libsCatalog.findVersion('minecraft').get().requiredVersion
+def modId = project.property('mod_id').toString()
+
+base {
+    archivesName = "${modId}-common-${mcVersion}"
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}

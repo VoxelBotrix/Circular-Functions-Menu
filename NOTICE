@@ -1,0 +1,16 @@
+Circular Functions Menu (CFM) — VoxelBotrix
+===========================================
+
+Copyright (c) 2026 VoxelBotrix.
+Repository: https://github.com/VoxelBotrix/Circular-Functions-Menu
+Licensed under the PolyForm Noncommercial License 1.0.0; see LICENSE.
+
+VoxelBotrix Core is not a build or runtime dependency of this project.
+
+Third-party libraries
+=====================
+
+JSON5 parser
+------------
+de.marhali:json5-java:3.0.0, Copyright Marcel Haßlinger, Apache License 2.0.
+The library is included as a nested runtime JAR and retains its license notice.
